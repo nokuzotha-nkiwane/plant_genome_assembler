@@ -2,6 +2,7 @@
 #PBS -l mem=40GB
 #PBS -q bix
 #PBS -l walltime=30:00:00
+#PBS -N SAMPLE_CLI_STEP_PBS
 #PBS -o OUTPUT_FILE_PBS
 #PBS -e ERROR_FILE_PBS
 #PBS -m be
@@ -29,9 +30,9 @@ CRAQ_CORRECT_DIR="__RESULTS_DIR__"
 HIFIASM_DIR="${ALL_RESULTS_DIR}/03.hifiasm"
 P_CONTIGS_IN="${HIFIASM_DIR}/dSAMPLE_CLI_primary_renamed.fa"
 TEMP_DIR="${CRAQ_CORRECT_DIR}/${PBS_JOBID}_temp"
-CRAQ="/new-home/25086138/my_environments/CRAQ/bin/../src/runLR.sh"
+CRAQ="/new-home/25086138/my_environments/CRAQ/bin/craq"
 
 #run craq command
-bash "${CRAQ}" -g "${P_CONTIGS_IN}" -sms "${RAW_READS_GZ}" \
+perl "${CRAQ}" -g "${P_CONTIGS_IN}" -sms "${RAW_READS_GZ}" \
     -x map-hifi -b T -pl T \
-    -t "${THREADS}" -D "${CRAQ_CORRECT_DIR}"
+    -t "${THREADS}" -D "${CRAQ_CORRECT_DIR}/output"
