@@ -37,16 +37,16 @@ cd "${OUTPUT_DIR}"
 
 #run tidk explore (attempt to find the simple telomeric repeat unit in the genome provided)
 tidk explore --minimum 5 --maximum 12 --threshold 100 --distance 0.01 --log \
-  "${RAGATAG_SCAFFOLD_FASTA}" > "${OUTPUT_DIR}/SAMPLE_CLI.explore.tsv"
+  "${RAGATAG_SCAFFOLD_FASTA}" > "${OUTPUT_DIR}/dSAMPLE_CLI.explore.tsv"
 
 #run tidk ends (checks both ends of each sequence in an assembly for a telomere, and reports which sequences are telomere-to-telomere (T2T)
 tidk ends --window 10000 --min-length 200 --max-offset 1000 --min-sequence-length 0 \
-  --string "${TELOMERE_REPEAT}" -o SAMPLE_CLI -d "${ENDS_OUT_DIR}" "${RAGATAG_SCAFFOLD_FASTA}"
+  --string "${TELOMERE_REPEAT}" -o dSAMPLE_CLI -d "${ENDS_OUT_DIR}" "${RAGATAG_SCAFFOLD_FASTA}"
 
 #run tidk search (find telomere and return counts of occurence in windows across the genome)
 tidk search --string "${TELOMERE_REPEAT}" --window 10000 \
-  -o SAMPLE_CLI.search -d "${SEARCH_OUT_DIR}" --log "${RAGATAG_SCAFFOLD_FASTA}"
+  -o dSAMPLE_CLI.search -d "${SEARCH_OUT_DIR}" --log "${RAGATAG_SCAFFOLD_FASTA}"
 
 #run tidk plot (plot the output of tidk search)
-tidk plot --tsv "${SEARCH_OUT_DIR}/SAMPLE_CLI.search.tsv" --height 200 --width 1000 --fontsize 12 \
+tidk plot --tsv "${SEARCH_OUT_DIR}/dSAMPLE_CLI.search_telomeric_repeat_windows.tsv" --height 200 --width 1000 --fontsize 12 \
     --strokewidth 2 --output "${OUTPUT_DIR}/SAMPLE_CLI.search_plot"
