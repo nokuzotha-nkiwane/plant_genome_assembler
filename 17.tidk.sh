@@ -9,7 +9,7 @@
 #PBS -M PBS_EMAIL
 
 #kill execution at first error
-set -euxo pipefail 
+set -euxo pipefail
 
 #for evaluating variables in ~/.pbsrc
 source ~/.pbsrc
@@ -36,14 +36,17 @@ mkdir -p "${ENDS_OUT_DIR}" "${SEARCH_OUT_DIR}"
 cd "${OUTPUT_DIR}"
 
 #run tidk explore (attempt to find the simple telomeric repeat unit in the genome provided)
-tidk explore -l -m -x --log "${RAGATAG_SCAFFOLD_FASTA}" > "${OUTPUT_DIR}/SAMPLE_CLI.explore.tsv"
+tidk explore --minimum 5 --maximum 12 --threshold 100 --distance 0.01 --log \
+  "${RAGATAG_SCAFFOLD_FASTA}" > "${OUTPUT_DIR}/SAMPLE_CLI.explore.tsv"
 
 #run tidk ends (checks both ends of each sequence in an assembly for a telomere, and reports which sequences are telomere-to-telomere (T2T)
-tidk ends --window --min-length --max-offset --min-sequence-length --string "${TELOMERE_REPEAT}" \
-    -o SAMPLE_CLI -d "${ENDS_OUT_DIR}" "${RAGATAG_SCAFFOLD_FASTA}"
+tidk ends --window 10000 --min-length 200 --max-offset 1000 --min-sequence-length 0 \
+  --string "${TELOMERE_REPEAT}" -o SAMPLE_CLI -d "${ENDS_OUT_DIR}" "${RAGATAG_SCAFFOLD_FASTA}"
 
 #run tidk search (find telomere and return counts of occurence in windows across the genome)
-tidk search --string "${TELOMERE_REPEAT}" --min-length --max-offset -o SAMPLE_CLI.search -d "${SEARCH_OUT_DIR}" --log "${RAGATAG_SCAFFOLD_FASTA}"
+tidk search --string "${TELOMERE_REPEAT}" --window 10000 \
+  -o SAMPLE_CLI.search -d "${SEARCH_OUT_DIR}" --log "${RAGATAG_SCAFFOLD_FASTA}"
 
 #run tidk plot (plot the output of tidk search)
-tidk plot --tsv "${SEARCH_OUT_DIR}/SAMPLE_CLI.search.tsv" --height --width --output --fontsize --strokewidth -o "${OUTPUT_DIR}/SAMPLE_CLI.search_plot.pdf"
+tidk plot --tsv "${SEARCH_OUT_DIR}/SAMPLE_CLI.search.tsv" --height 200 --width 1000 --fontsize 12 \
+    --strokewidth 2 --output "${OUTPUT_DIR}/SAMPLE_CLI.search_plot"
