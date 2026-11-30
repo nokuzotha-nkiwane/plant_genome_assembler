@@ -15,8 +15,23 @@ source ~/.pbsrc
 
 #load modules
 module load app/miniconda/mamba
-conda activate ragtag
+conda activate helper-tools
 
 #resource parameters
 THREADS=26
 
+#directories and files
+WORKDIR="${TOMATO_PATH}/SAMPLE_CLI"
+RAW_READS_GZ="${WORKDIR}/raw_reads/D260405-SAMPLE_CLI_HiFi.fastq.gz"
+# FILTERED_READS="${WORKDIR}/raw_reads/dSAMPLE_CLI_filtered.fastq.gz"
+ALL_RESULTS_DIR="${WORKDIR}/results"
+CRAQ_CORRECT_DIR="__RESULTS_DIR__"
+HIFIASM_DIR="${ALL_RESULTS_DIR}/03.hifiasm"
+P_CONTIGS_IN="${HIFIASM_DIR}/dSAMPLE_CLI_primary_renamed.fa"
+TEMP_DIR="${CRAQ_CORRECT_DIR}/${PBS_JOBID}_temp"
+CRAQ="/new-home/25086138/my_environments/CRAQ/bin/../src/runLR.sh"
+
+#run craq command
+bash "${CRAQ}" -g "${P_CONTIGS_IN}" -sms "${RAW_READS_GZ}" \
+    -x map-hifi -b T -pl T \
+    -t "${THREADS}" -D "${CRAQ_CORRECT_DIR}"
