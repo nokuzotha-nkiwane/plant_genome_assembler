@@ -27,8 +27,8 @@ REF_DIR="${TOMATO_PATH}/data/reference_data"
 REF_GENOME="${REF_DIR}/SL5.0.unplaced_removed.fasta.gz"
 ALL_RESULTS_DIR="${WORKDIR}/results"
 RAGTAG_SCAFFOLD_DIR="__RESULTS_DIR__"
-HIFIASM_DIR="${ALL_RESULTS_DIR}/03.hifiasm"
-P_CONTIGS_IN="${HIFIASM_DIR}/dSAMPLE_CLI_primary_renamed.fa"
+HIFIASM_DIR="${ALL_RESULTS_DIR}/05.1.1.craq"
+P_CONTIGS_IN="${HIFIASM_DIR}/output/runAQI_out/out_correct.fa"
 TEMP_DIR="${RAGTAG_SCAFFOLD_DIR}/${PBS_JOBID}_temp"
 
 #make temp directory to fastas to so the original ones are accessible to other scripts
@@ -58,7 +58,7 @@ run_ragtag_scaffold() {
     local prefix="SAMPLE_CLI.f${f_val}_d${d_val}"
 
     ragtag.py scaffold --remove-small -f "${f_val}" -d "${d_val}" -i 0.5 \
-        -a 0.4 -s 0.4 --mm2-params '-x asm5' -t "${THREADS}" \
+        -a 0.5 -s 0.5 --mm2-params '-x asm5' -t "${THREADS}" \
         -o "${outdir}" "${REF_GENOME}" "${P_CONTIGS_IN}" \
         || { echo "ragtag scaffold failed for -f ${f_val} -d ${d_val}"; exit 1; }
 
