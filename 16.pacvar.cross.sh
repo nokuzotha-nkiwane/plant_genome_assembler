@@ -33,6 +33,7 @@ BAM_READS_05="${WORKDIR}/data/d05/D260405-05.hifi_reads.bam"
 PBI_READS_05="${WORKDIR}/data/d05/D260405-05.hifi_reads.bam.pbi"
 SAMPLE_D03_ID_MAP="${VARIANTS_OUT_DIR}/d03.id_map.tsv"
 SAMPLE_D05_ID_MAP="${VARIANTS_OUT_DIR}/d05.id_map.tsv"
+SINGULARITY_TMPDIR="/new-home/25086138/singularity_temp"
 WORKFLOW_TYPE="wgs"
 SV_CALLER="sawfish"
 SNV_CALLER="deepvariant"
@@ -41,8 +42,12 @@ LOGFILE="${VARIANTS_OUT_DIR}/pacvar.log"
 #move into output directory
 cd "${VARIANTS_OUT_DIR}"
 
+#make temp directory to write to
+mkdir -p "${SINGULARITY_TMPDIR}"
+
 #singularity cache directory
 export NXF_SINGULARITY_CACHEDIR="/new-home/25086138/singularity_cache"
+export TMPDIR="${SINGULARITY_TMPDIR}"
 
 #make sample csv
 printf 'sample,bam,pbi\n' > "${SAMPLE_CSV}"
