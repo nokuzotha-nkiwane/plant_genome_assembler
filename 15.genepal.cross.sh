@@ -74,7 +74,7 @@ rename_fasta_ids () {
         #unplaced contigs: replace anything outside [A-Za-z0-9_] with _
         gsub(/[^A-Za-z0-9_]/, "_", new)
         #IDs must start with a letter
-        if (new !~ /^[A-Za-z]/) new = "ctg_" new
+        if (new !~ /^[A-Za-z]/) new = "Chromosome_" new
       }
 
       #abort if two headers collapse to the same ID
