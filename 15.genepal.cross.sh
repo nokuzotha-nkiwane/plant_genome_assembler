@@ -64,6 +64,8 @@ rename_fasta_ids () {
       #original ID without the ">" and without any description
       old = substr($0, 2)
       sub(/[ \t].*/, "", old)
+      if (old == "0" || old ~ /Chr0_RagTag$/) { skip = 1; next }
+      skip = 0
       new = old
 
       #RagTag chromosomes: 10_RagTag -> Chromosome_10
@@ -86,6 +88,7 @@ rename_fasta_ids () {
       print ">" new
       next
     }
+    skip { next }
     #sequence lines pass through unchanged
     { print }
   ' "${in}" > "${out}"
