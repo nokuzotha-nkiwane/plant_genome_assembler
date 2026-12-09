@@ -36,7 +36,7 @@ SAMPLE_D05_ID_MAP="${VARIANTS_OUT_DIR}/d05.id_map.tsv"
 SINGULARITYENV_TMPDIR="/new-home/25086138/singularity_temp/"
 WORKFLOW_TYPE="wgs"
 SV_CALLER="sawfish"
-SNV_CALLER="deepvariant"
+SNV_CALLER="gatk4"
 LOGFILE="${VARIANTS_OUT_DIR}/pacvar.log"
 
 #move into output directory
