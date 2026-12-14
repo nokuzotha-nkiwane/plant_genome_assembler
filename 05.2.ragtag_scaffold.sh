@@ -29,6 +29,7 @@ ALL_RESULTS_DIR="${WORKDIR}/results"
 RAGTAG_SCAFFOLD_DIR="__RESULTS_DIR__"
 HIFIASM_DIR="${ALL_RESULTS_DIR}/05.1.1.craq"
 P_CONTIGS_IN="${HIFIASM_DIR}/output/runAQI_out/out_correct.fa"
+FILTERED_READS="${WORKDIR}/raw_reads/filtered_reads/dSAMPLE_CLI_filtered_minlen7000.fastq.gz"
 TEMP_DIR="${RAGTAG_SCAFFOLD_DIR}/${PBS_JOBID}_temp"
 
 #make temp directory to fastas to so the original ones are accessible to other scripts
@@ -103,5 +104,32 @@ extract_and_index() {
 for f_val in 15000; do
     for d_val in 500000; do
         extract_and_index "${f_val}" "${d_val}"
+    done
+done
+
+#align filtered HiFi reads to each final scaffold and write indexed CRAMs
+conda deactivate
+conda activate helper-tools
+
+align_reads_to_scaffold() {
+    local f_val="$1"
+    local d_val="$2"
+    local outdir="${RAGTAG_SCAFFOLD_DIR}/f${f_val}_d${d_val}"
+    local prefix="SAMPLE_CLI.f${f_val}_d${d_val}"
+    local scaffold_fasta="${outdir}/${prefix}.ragtag.scaffold.fasta"
+    local scaffold_cram="${outdir}/${prefix}.reads.cram"
+
+    samtools faidx "${scaffold_fasta}"
+    minimap2 -ax map-hifi -t "${THREADS}" --secondary=no -N 1 -p 0.8 --eqx "${scaffold_fasta}" "${FILTERED_READS}" | \
+        samtools view -C -T "${scaffold_fasta}" -q 30 -F 2308 -@ "${THREADS}" - | \
+        samtools sort -@ "${THREADS}" -O CRAM --reference "${scaffold_fasta}" -o "${scaffold_cram}" - \
+        || { echo "minimap2/samtools scaffold read alignment failed for ${scaffold_fasta}"; return 1; }
+
+    samtools index "${scaffold_cram}"
+}
+
+for f_val in 15000; do
+    for d_val in 500000; do
+        align_reads_to_scaffold "${f_val}" "${d_val}"
     done
 done
