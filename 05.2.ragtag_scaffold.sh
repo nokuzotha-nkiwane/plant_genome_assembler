@@ -1,5 +1,5 @@
 #!/bin/bash
-#PBS -l select=1:host=n05:ncpus=36:mem=60GB
+#PBS -l select=1:host=n12:ncpus=72:mem=60GB
 #PBS -q bix
 #PBS -l walltime=24:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
@@ -20,7 +20,8 @@ module load app/parallel/parallel
 conda activate ragtag
 
 #resource parameters
-THREADS=4
+SCAFFOLD_THREADS=4
+ALIGN_THREADS=36
 SCAFFOLD_JOBS=5
 ALIGN_JOBS=2
 
@@ -38,6 +39,9 @@ TEMP_DIR="${RAGTAG_SCAFFOLD_DIR}/${PBS_JOBID}_temp"
 #make temp directory to fastas to so the original ones are accessible to other scripts
 mkdir -p "${TEMP_DIR}"
 mkdir -p "${RAGTAG_SCAFFOLD_DIR}"
+
+#write script stderr to its own log and retain the PBS stderr stream
+exec 2> >(tee -a "${RAGTAG_SCAFFOLD_DIR}/05.2.ragtag_scaffold.stderr.log" >&2)
 
 #automatically remove TEMP_DIR whenever the script exits (normal or error)
 trap 'rm -rf "${TEMP_DIR}"' EXIT
@@ -67,7 +71,7 @@ run_ragtag_scaffold() {
     cp "${P_CONTIGS_IN}" "${CRAQ_CONTIGS_IN}"
 
     ragtag.py scaffold --remove-small -f "${f_val}" -d "${d_val}" -i 0.5 \
-        -a 0.5 -s 0.5 --mm2-params '-x asm5' -t "${THREADS}" \
+        -a 0.5 -s 0.5 --mm2-params '-x asm5' -t "${SCAFFOLD_THREADS}" \
         -o "${outdir}" "${REF_GENOME}" "${CRAQ_CONTIGS_IN}" \
         || { echo "ragtag scaffold failed for ${run_name} -f ${f_val} -d ${d_val}"; exit 1; }
 
@@ -82,7 +86,7 @@ run_ragtag_for_run() {
 }
 
 #parameter sweep
-export CRAQ_CORRECT_DIR TEMP_DIR RAGTAG_SCAFFOLD_DIR REF_GENOME THREADS
+export CRAQ_CORRECT_DIR TEMP_DIR RAGTAG_SCAFFOLD_DIR REF_GENOME SCAFFOLD_THREADS
 export -f run_ragtag_scaffold run_ragtag_for_run
 parallel -j "${SCAFFOLD_JOBS}" --joblog "${RAGTAG_SCAFFOLD_DIR}/ragtag_scaffold.joblog" \
     --halt soon,fail=1 run_ragtag_for_run ::: "${CRAQ_RUNS[@]}"
@@ -117,7 +121,7 @@ extract_and_index_for_run() {
 }
 
 #run extraction/indexing for every parameter combination directory
-export RAGTAG_SCAFFOLD_DIR THREADS
+export RAGTAG_SCAFFOLD_DIR
 export -f extract_and_index extract_and_index_for_run
 parallel -j "${SCAFFOLD_JOBS}" --joblog "${RAGTAG_SCAFFOLD_DIR}/extract_index.joblog" \
     --halt soon,fail=1 extract_and_index_for_run ::: "${CRAQ_RUNS[@]}"
@@ -136,9 +140,9 @@ align_reads_to_scaffold() {
     local scaffold_cram="${outdir}/${prefix}.reads.cram"
 
     samtools faidx "${scaffold_fasta}" || return 1
-    minimap2 -ax map-hifi -t "${THREADS}" --secondary=no -N 1 -p 0.8 --eqx "${scaffold_fasta}" "${FILTERED_READS}" | \
-        samtools view -C -T "${scaffold_fasta}" -q 30 -F 2308 -@ "${THREADS}" - | \
-        samtools sort -@ "${THREADS}" -O CRAM --reference "${scaffold_fasta}" -o "${scaffold_cram}" - \
+    minimap2 -ax map-hifi -t "${ALIGN_THREADS}" --secondary=no -N 1 -p 0.8 --eqx "${scaffold_fasta}" "${FILTERED_READS}" | \
+        samtools view -C -T "${scaffold_fasta}" -q 30 -F 2308 -@ "${ALIGN_THREADS}" - | \
+        samtools sort -@ "${ALIGN_THREADS}" -O CRAM --reference "${scaffold_fasta}" -o "${scaffold_cram}" - \
         || { echo "minimap2/samtools scaffold read alignment failed for ${scaffold_fasta}"; return 1; }
 
     samtools index "${scaffold_cram}" || return 1
@@ -148,7 +152,7 @@ align_reads_for_run() {
     align_reads_to_scaffold "$1" 15000 500000
 }
 
-export RAGTAG_SCAFFOLD_DIR FILTERED_READS THREADS
+export RAGTAG_SCAFFOLD_DIR FILTERED_READS ALIGN_THREADS
 export -f align_reads_to_scaffold align_reads_for_run
 parallel -j "${ALIGN_JOBS}" --joblog "${RAGTAG_SCAFFOLD_DIR}/align_reads.joblog" \
     --halt soon,fail=1 align_reads_for_run ::: "${CRAQ_RUNS[@]}"
