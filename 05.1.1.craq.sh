@@ -1,7 +1,6 @@
-#PBS -l ncpus=52
-#PBS -l mem=80GB
+#PBS -l select=1:host=n12:ncpus=84:mem=2560GB
 #PBS -q bix
-#PBS -l walltime=30:00:00
+#PBS -l walltime=48:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
 #PBS -o OUTPUT_FILE_PBS
 #PBS -e ERROR_FILE_PBS
@@ -21,7 +20,7 @@ module load app/parallel/parallel
 
 #resource parameters
 THREADS=26
-JOBS=2
+JOBS=3
 
 #directories and files
 WORKDIR="${TOMATO_PATH}/SAMPLE_CLI"
