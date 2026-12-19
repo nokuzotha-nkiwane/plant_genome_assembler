@@ -1,5 +1,6 @@
 #!/bin/bash
-#PBS -l select=1:host=n12:ncpus=38:mem=60GB
+#PBS -l ncpus=38
+#PBS -l mem=60GB
 #PBS -q bix
 #PBS -l walltime=12:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
@@ -16,7 +17,6 @@ source ~/.pbsrc
 
 #load modules
 module load app/miniconda/mamba
-module load app/parallel/parallel
 conda activate busco_6.1.0
 export _JAVA_OPTIONS="-Xmx8g"
 
@@ -29,7 +29,12 @@ ALL_RESULTS_DIR="${WORKDIR}/results"
 BUSCO_DIR="__RESULTS_DIR__"
 BUSCO_DB_DIR="${TOMATO_PATH}/data"
 RAGTAG_SCAFFOLD_DIR="${ALL_RESULTS_DIR}/05.2.ragtag_scaffold"
-CRAQ_RUNS=(default ln_1 lf_0.65 q_30 all_changes)
+RAGTAG_OUTPUT_DIR="${RAGTAG_SCAFFOLD_DIR}/f15000_d500000"
+FASTAS_IN=(
+    "${RAGTAG_OUTPUT_DIR}/SAMPLE_CLI.f15000_d500000.ragtag.scaffold.fasta"
+    "${RAGTAG_OUTPUT_DIR}/SAMPLE_CLI.f15000_d500000.ragtag.scaffold.chromosomes.fasta"
+    "${RAGTAG_OUTPUT_DIR}/SAMPLE_CLI.f15000_d500000.ragtag.scaffold.unplaced.fasta"
+)
 
 TEMP_DIR="${BUSCO_DIR}/${PBS_JOBID}_temp"
 
@@ -70,24 +75,27 @@ run_busco() {
     rm -f "${CONTIGS_IN}"
 }
 
-ALL_FASTAS=()
-for RUN_NAME in "${CRAQ_RUNS[@]}"; do
-    RAGTAG_OUTPUT_DIR="${RAGTAG_SCAFFOLD_DIR}/${RUN_NAME}/f15000_d500000"
-    PREFIX="SAMPLE_CLI.${RUN_NAME}.f15000_d500000"
-    FASTAS_IN=(
-        "${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.fasta"
-        "${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.chromosomes.fasta"
-        "${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.unplaced.fasta"
-    )
-    for FASTA in "${FASTAS_IN[@]}"; do
-        ALL_FASTAS+=("${FASTA}")
-    done
+#run BUSCO on the RagTag scaffold FASTAs produced by 05.2.ragtag_scaffold.sh
+PIDS=()
+FASTA_NAMES=()
+for FASTA in "${FASTAS_IN[@]}"; do
+    echo "Running BUSCO for ${FASTA}"
+    run_busco "${FASTA}" &
+    PIDS+=("$!")
+    FASTA_NAMES+=("${FASTA}")
 done
 
-export TEMP_DIR BUSCO_DIR BUSCO_DB_DIR THREADS
-export -f run_busco
-parallel -j 3 --joblog "${BUSCO_DIR}/ragtag_busco.joblog" --halt soon,fail=1 \
-    run_busco ::: "${ALL_FASTAS[@]}"
+FAILED=0
+for INDEX in "${!PIDS[@]}"; do
+    if wait "${PIDS[INDEX]}"; then
+        echo "BUSCO for ${FASTA_NAMES[INDEX]} complete"
+    else
+        echo "BUSCO failed for ${FASTA_NAMES[INDEX]}" >&2
+        FAILED=1
+    fi
+done
+
+exit "${FAILED}"
 
 ### why is it in braces?
 # without braces the actual outputs go to stout because that is the default stream

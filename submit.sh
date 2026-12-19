@@ -77,6 +77,7 @@ fi
 
 #make new results directory
 mkdir -p ${RESULTS_DIR}
+exec 2> >(tee -a "${RESULTS_DIR}/${ARCHIVE_STEP}.submit.stderr.log" >&2)
 
 #substitutions for PBS directives in script. Combined scripts use the full script
 #name as STEP_PBS; normal scripts retain the ragtag-mode-aware archive step name.
@@ -86,7 +87,7 @@ SED_ARGS=(
     -e "s/PBS_EMAIL/${PBS_EMAIL}/g"
     -e "s/STEP_PBS/${PBS_STEP}/g"
     -e "s|OUTPUT_FILE_PBS|${RESULTS_DIR}/${ARCHIVE_STEP}.out|g"
-    -e "s|ERROR_FILE_PBS|${RESULTS_DIR}/${ARCHIVE_STEP}.err|g"
+    -e "s|ERROR_FILE_PBS|${RESULTS_DIR}/${ARCHIVE_STEP}.stderr.log|g"
     -e "s|__RESULTS_DIR__|${RESULTS_DIR}|g"
     -e "s/SAMPLE_CLI/${SAMPLE_CLI}/g"
 )

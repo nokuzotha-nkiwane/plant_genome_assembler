@@ -40,9 +40,6 @@ TEMP_DIR="${RAGTAG_SCAFFOLD_DIR}/${PBS_JOBID}_temp"
 mkdir -p "${TEMP_DIR}"
 mkdir -p "${RAGTAG_SCAFFOLD_DIR}"
 
-#write script stderr to its own log and retain the PBS stderr stream
-exec 2> >(tee -a "${RAGTAG_SCAFFOLD_DIR}/05.2.ragtag_scaffold.stderr.log" >&2)
-
 #automatically remove TEMP_DIR whenever the script exits (normal or error)
 trap 'rm -rf "${TEMP_DIR}"' EXIT
 
