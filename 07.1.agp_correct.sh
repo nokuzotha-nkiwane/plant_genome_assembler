@@ -9,6 +9,7 @@
 #PBS -m be
 #PBS -M PBS_EMAIL
 
+{
 #kill execution at first error
 set -euxo pipefail
 
@@ -110,3 +111,4 @@ mv "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.fasta.gz" "${RAGTAG_OUTPUT_
 ln -s "${FULL_SCAFFOLD_READS_CRAM}" "${DGENIES_INPUT}/"
 ln -s "${FULL_SCAFFOLD_READS_CRAM}.crai" "${DGENIES_INPUT}/"
 ln -s "${REF_GENOME}" "${DGENIES_INPUT}/"
+} 1> "__RESULTS_DIR__/stdout.log" 2> "__RESULTS_DIR__/stderr.log"

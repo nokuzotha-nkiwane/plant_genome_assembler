@@ -8,6 +8,7 @@
 #PBS -m be
 #PBS -M PBS_EMAIL
 
+{
 #kill execution at first error
 set -euxo pipefail
 
@@ -79,7 +80,10 @@ run_ragtag_scaffold() {
 }
 
 run_ragtag_for_run() {
-    run_ragtag_scaffold "$1" 15000 500000
+    local run_name="$1"
+    run_ragtag_scaffold "${run_name}" 15000 500000 \
+        1> "${RAGTAG_SCAFFOLD_DIR}/${run_name}.ragtag.stdout.log" \
+        2> "${RAGTAG_SCAFFOLD_DIR}/${run_name}.ragtag.stderr.log"
 }
 
 #parameter sweep
@@ -114,7 +118,10 @@ extract_and_index() {
 }
 
 extract_and_index_for_run() {
-    extract_and_index "$1" 15000 500000
+    local run_name="$1"
+    extract_and_index "${run_name}" 15000 500000 \
+        1> "${RAGTAG_SCAFFOLD_DIR}/${run_name}.extract_index.stdout.log" \
+        2> "${RAGTAG_SCAFFOLD_DIR}/${run_name}.extract_index.stderr.log"
 }
 
 #run extraction/indexing for every parameter combination directory
@@ -146,10 +153,14 @@ align_reads_to_scaffold() {
 }
 
 align_reads_for_run() {
-    align_reads_to_scaffold "$1" 15000 500000
+    local run_name="$1"
+    align_reads_to_scaffold "${run_name}" 15000 500000 \
+        1> "${RAGTAG_SCAFFOLD_DIR}/${run_name}.align_reads.stdout.log" \
+        2> "${RAGTAG_SCAFFOLD_DIR}/${run_name}.align_reads.stderr.log"
 }
 
 export RAGTAG_SCAFFOLD_DIR FILTERED_READS ALIGN_THREADS
 export -f align_reads_to_scaffold align_reads_for_run
 parallel -j "${ALIGN_JOBS}" --joblog "${RAGTAG_SCAFFOLD_DIR}/align_reads.joblog" \
     --halt soon,fail=1 align_reads_for_run ::: "${CRAQ_RUNS[@]}"
+} 1> "__RESULTS_DIR__/stdout.log" 2> "__RESULTS_DIR__/stderr.log"

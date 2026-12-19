@@ -8,6 +8,7 @@
 #PBS -m be
 #PBS -M PBS_EMAIL
 
+{
 # kill execution at first error
 set -euxo pipefail 
 
@@ -112,7 +113,10 @@ wait_for_batch() {
 
 PIDS=()
 for RUN_NAME in "${CRAQ_RUNS[@]}"; do
-    run_analysis "${RUN_NAME}" &
+    mkdir -p "${OUTPUT_DIR}/${RUN_NAME}"
+    run_analysis "${RUN_NAME}" \
+        1> "${OUTPUT_DIR}/${RUN_NAME}/${RUN_NAME}.stdout.log" \
+        2> "${OUTPUT_DIR}/${RUN_NAME}/${RUN_NAME}.stderr.log" &
     PIDS+=("$!")
     if ((${#PIDS[@]} >= JOBS)); then
         wait_for_batch "${PIDS[@]}" || exit 1
@@ -123,3 +127,4 @@ done
 if ((${#PIDS[@]})); then
     wait_for_batch "${PIDS[@]}"
 fi
+} 1> "__RESULTS_DIR__/stdout.log" 2> "__RESULTS_DIR__/stderr.log"

@@ -9,6 +9,7 @@
 #PBS -m be
 #PBS -M PBS_EMAIL
 
+{
 #kill execution at first error
 set -uxo pipefail
 
@@ -80,7 +81,10 @@ PIDS=()
 FASTA_NAMES=()
 for FASTA in "${FASTAS_IN[@]}"; do
     echo "Running BUSCO for ${FASTA}"
-    run_busco "${FASTA}" &
+    BUSCO_LOG_NAME=$(basename "${FASTA}" .fasta)
+    run_busco "${FASTA}" \
+        1> "${BUSCO_DIR}/${BUSCO_LOG_NAME}.stdout.log" \
+        2> "${BUSCO_DIR}/${BUSCO_LOG_NAME}.stderr.log" &
     PIDS+=("$!")
     FASTA_NAMES+=("${FASTA}")
 done
@@ -112,3 +116,4 @@ exit "${FAILED}"
 # of anything else.
 # the actual output of the command (what echo prints) still goes to whatever
 # stream it's normally connected to — stdout by default — unless you redirect it yourself.
+} 1> "__RESULTS_DIR__/stdout.log" 2> "__RESULTS_DIR__/stderr.log"
