@@ -41,7 +41,7 @@ run_craq() {
     perl "${CRAQ}" -g "${P_CONTIGS_IN}" -sms "${RAW_READS_GZ}" \
         -x map-hifi -b T -pl T \
         -t "${THREADS}" -ln "${ln}" -lf "${lf}" -q "${q}" \
-        -D "${output_dir}"
+        -D "${output_dir}" 2> "${output_dir}/craq.stderr.log"
 }
 
 export CRAQ RAW_READS_GZ P_CONTIGS_IN THREADS CRAQ_CORRECT_DIR
