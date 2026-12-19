@@ -35,9 +35,15 @@ CRAQ="/new-home/25086138/my_environments/CRAQ/bin/craq"
 
 run_craq() {
     local run_name="$1" ln="$2" lf="$3" q="$4"
-    local output_dir="${CRAQ_CORRECT_DIR}/output/${run_name}"
+    local output_root="${CRAQ_CORRECT_DIR}/output"
+    local output_dir="${output_root}/${run_name}"
+    local stderr_log="${output_root}/${run_name}.stderr.log"
 
-    mkdir -p "${output_dir}"
+    mkdir -p "${output_root}"
+    [[ ! -e "${output_dir}" ]] || {
+        echo "CRAQ output directory already exists; move it aside before rerunning: ${output_dir}" >&2
+        return 2
+    }
     perl "${CRAQ}" -g "${P_CONTIGS_IN}" -sms "${RAW_READS_GZ}" \
         -x map-hifi -b T -pl T \
         -t "${THREADS}" -ln "${ln}" -lf "${lf}" -q "${q}" \
