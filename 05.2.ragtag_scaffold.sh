@@ -67,6 +67,7 @@ run_ragtag_scaffold() {
 
     [[ -s "${P_CONTIGS_IN}" ]] || { echo "Missing CRAQ fasta: ${P_CONTIGS_IN}"; exit 1; }
     cp "${P_CONTIGS_IN}" "${CRAQ_CONTIGS_IN}"
+    mkdir -p "${RAGTAG_SCAFFOLD_DIR}/${run_name}"
 
     ragtag.py scaffold --remove-small -f "${f_val}" -d "${d_val}" -i 0.5 \
         -a 0.5 -s 0.5 --mm2-params '-x asm5' -t "${SCAFFOLD_THREADS}" \
