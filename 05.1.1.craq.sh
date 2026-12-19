@@ -1,4 +1,4 @@
-#PBS -l select=1:host=n12:ncpus=84:mem=2560GB
+#PBS -l select=1:host=n12:ncpus=79:mem=2560GB
 #PBS -q bix
 #PBS -l walltime=48:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS

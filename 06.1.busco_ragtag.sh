@@ -1,6 +1,5 @@
 #!/bin/bash
-#PBS -l ncpus=38
-#PBS -l mem=60GB
+#PBS -l select=1:host=n12:ncpus=38:mem=60GB
 #PBS -q bix
 #PBS -l walltime=12:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
@@ -17,6 +16,7 @@ source ~/.pbsrc
 
 #load modules
 module load app/miniconda/mamba
+module load app/parallel/parallel
 conda activate busco_6.1.0
 export _JAVA_OPTIONS="-Xmx8g"
 
@@ -70,7 +70,7 @@ run_busco() {
     rm -f "${CONTIGS_IN}"
 }
 
-FAILED=0
+ALL_FASTAS=()
 for RUN_NAME in "${CRAQ_RUNS[@]}"; do
     RAGTAG_OUTPUT_DIR="${RAGTAG_SCAFFOLD_DIR}/${RUN_NAME}/f15000_d500000"
     PREFIX="SAMPLE_CLI.${RUN_NAME}.f15000_d500000"
@@ -79,26 +79,15 @@ for RUN_NAME in "${CRAQ_RUNS[@]}"; do
         "${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.chromosomes.fasta"
         "${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.unplaced.fasta"
     )
-    PIDS=()
-    FASTA_NAMES=()
     for FASTA in "${FASTAS_IN[@]}"; do
-        echo "Running BUSCO for ${FASTA}"
-        run_busco "${FASTA}" &
-        PIDS+=("$!")
-        FASTA_NAMES+=("${FASTA}")
-    done
-
-    for INDEX in "${!PIDS[@]}"; do
-        if wait "${PIDS[INDEX]}"; then
-            echo "BUSCO for ${FASTA_NAMES[INDEX]} complete"
-        else
-            echo "BUSCO failed for ${FASTA_NAMES[INDEX]}" >&2
-            FAILED=1
-        fi
+        ALL_FASTAS+=("${FASTA}")
     done
 done
 
-exit "${FAILED}"
+export TEMP_DIR BUSCO_DIR BUSCO_DB_DIR THREADS
+export -f run_busco
+parallel -j 3 --joblog "${BUSCO_DIR}/ragtag_busco.joblog" --halt soon,fail=1 \
+    run_busco ::: "${ALL_FASTAS[@]}"
 
 ### why is it in braces?
 # without braces the actual outputs go to stout because that is the default stream

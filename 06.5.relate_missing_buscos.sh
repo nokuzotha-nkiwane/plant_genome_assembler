@@ -1,6 +1,5 @@
 #!/bin/bash
-#PBS -l ncpus=36
-#PBS -l mem=60GB
+#PBS -l select=1:host=n12:ncpus=36:mem=60GB
 #PBS -q bix
 #PBS -l walltime=4:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
@@ -20,7 +19,8 @@ module load app/miniconda/mamba
 conda activate seqkit
 
 #resources
-THREADS=36
+THREADS=5
+JOBS=2
 
 #read length threshold used for the ragtag/busco inputs
 MINLEN=8000
@@ -99,6 +99,27 @@ run_analysis() {
     ln -s "${FULL_SCAFFOLD_READS_BAM}.bai" "${DGENIES_INPUT}/"
 }
 
+wait_for_batch() {
+    local failed=0
+    local pid
+    for pid in "$@"; do
+        if ! wait "${pid}"; then
+            failed=1
+        fi
+    done
+    return "${failed}"
+}
+
+PIDS=()
 for RUN_NAME in "${CRAQ_RUNS[@]}"; do
-    run_analysis "${RUN_NAME}"
+    run_analysis "${RUN_NAME}" &
+    PIDS+=("$!")
+    if ((${#PIDS[@]} >= JOBS)); then
+        wait_for_batch "${PIDS[@]}" || exit 1
+        PIDS=()
+    fi
 done
+
+if ((${#PIDS[@]})); then
+    wait_for_batch "${PIDS[@]}"
+fi
