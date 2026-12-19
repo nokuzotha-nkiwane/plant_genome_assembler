@@ -29,12 +29,7 @@ ALL_RESULTS_DIR="${WORKDIR}/results"
 BUSCO_DIR="__RESULTS_DIR__"
 BUSCO_DB_DIR="${TOMATO_PATH}/data"
 RAGTAG_SCAFFOLD_DIR="${ALL_RESULTS_DIR}/05.2.ragtag_scaffold"
-RAGTAG_OUTPUT_DIR="${RAGTAG_SCAFFOLD_DIR}/f15000_d500000"
-FASTAS_IN=(
-    "${RAGTAG_OUTPUT_DIR}/SAMPLE_CLI.f15000_d500000.ragtag.scaffold.fasta"
-    "${RAGTAG_OUTPUT_DIR}/SAMPLE_CLI.f15000_d500000.ragtag.scaffold.chromosomes.fasta"
-    "${RAGTAG_OUTPUT_DIR}/SAMPLE_CLI.f15000_d500000.ragtag.scaffold.unplaced.fasta"
-)
+CRAQ_RUNS=(default ln_1 lf_0.65 q_30 all_changes)
 
 TEMP_DIR="${BUSCO_DIR}/${PBS_JOBID}_temp"
 
@@ -75,24 +70,32 @@ run_busco() {
     rm -f "${CONTIGS_IN}"
 }
 
-#run BUSCO on the RagTag scaffold FASTAs produced by 05.2.ragtag_scaffold.sh
-PIDS=()
-FASTA_NAMES=()
-for FASTA in "${FASTAS_IN[@]}"; do
-    echo "Running BUSCO for ${FASTA}"
-    run_busco "${FASTA}" &
-    PIDS+=("$!")
-    FASTA_NAMES+=("${FASTA}")
-done
-
 FAILED=0
-for INDEX in "${!PIDS[@]}"; do
-    if wait "${PIDS[INDEX]}"; then
-        echo "BUSCO for ${FASTA_NAMES[INDEX]} complete"
-    else
-        echo "BUSCO failed for ${FASTA_NAMES[INDEX]}" >&2
-        FAILED=1
-    fi
+for RUN_NAME in "${CRAQ_RUNS[@]}"; do
+    RAGTAG_OUTPUT_DIR="${RAGTAG_SCAFFOLD_DIR}/${RUN_NAME}/f15000_d500000"
+    PREFIX="SAMPLE_CLI.${RUN_NAME}.f15000_d500000"
+    FASTAS_IN=(
+        "${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.fasta"
+        "${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.chromosomes.fasta"
+        "${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.unplaced.fasta"
+    )
+    PIDS=()
+    FASTA_NAMES=()
+    for FASTA in "${FASTAS_IN[@]}"; do
+        echo "Running BUSCO for ${FASTA}"
+        run_busco "${FASTA}" &
+        PIDS+=("$!")
+        FASTA_NAMES+=("${FASTA}")
+    done
+
+    for INDEX in "${!PIDS[@]}"; do
+        if wait "${PIDS[INDEX]}"; then
+            echo "BUSCO for ${FASTA_NAMES[INDEX]} complete"
+        else
+            echo "BUSCO failed for ${FASTA_NAMES[INDEX]}" >&2
+            FAILED=1
+        fi
+    done
 done
 
 exit "${FAILED}"

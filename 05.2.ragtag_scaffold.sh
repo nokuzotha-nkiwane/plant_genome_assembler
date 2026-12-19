@@ -28,8 +28,8 @@ REF_DIR="${TOMATO_PATH}/data/reference_data"
 REF_GENOME="${REF_DIR}/SL5.0.unplaced_removed.fasta.gz"
 ALL_RESULTS_DIR="${WORKDIR}/results"
 RAGTAG_SCAFFOLD_DIR="__RESULTS_DIR__"
-HIFIASM_DIR="${ALL_RESULTS_DIR}/05.1.1.craq"
-P_CONTIGS_IN="${HIFIASM_DIR}/output/runAQI_out/out_correct.fa"
+CRAQ_CORRECT_DIR="${ALL_RESULTS_DIR}/05.1.1.craq"
+CRAQ_RUNS=(default ln_1 lf_0.65 q_30 all_changes)
 FILTERED_READS="${WORKDIR}/raw_reads/filtered_reads/dSAMPLE_CLI_filtered_minlen7000.fastq.gz"
 TEMP_DIR="${RAGTAG_SCAFFOLD_DIR}/${PBS_JOBID}_temp"
 
@@ -39,30 +39,34 @@ mkdir -p "${TEMP_DIR}"
 #automatically remove TEMP_DIR whenever the script exits (normal or error)
 trap 'rm -rf "${TEMP_DIR}"' EXIT
 
-#copy fastas file to temporary directory
-cp "${P_CONTIGS_IN}" \
-    "${REF_GENOME}" "${TEMP_DIR}/"
+#copy reference fasta to temporary directory
+cp "${REF_GENOME}" "${TEMP_DIR}/"
 
 #unzip reference fasta
 gzip -d "${TEMP_DIR}/$(basename "${REF_GENOME}")"
 
-#reassign variables to the temp directory versions
-P_CONTIGS_IN="${TEMP_DIR}/$(basename "${P_CONTIGS_IN}")"
+#reassign reference variable to its temporary directory version
 REF_GENOME="${TEMP_DIR}/$(basename "${REF_GENOME}" .gz)"
 
 #scaffold assemblies asm5
 #run ragtag scaffold for a given (-f, -d) combination, into its own subdirectory
 #run ragtag scaffold for a given (-f, -d) combination, into its own subdirectory
 run_ragtag_scaffold() {
-    local f_val="$1"
-    local d_val="$2"
-    local outdir="${RAGTAG_SCAFFOLD_DIR}/f${f_val}_d${d_val}"
-    local prefix="SAMPLE_CLI.f${f_val}_d${d_val}"
+    local run_name="$1"
+    local f_val="$2"
+    local d_val="$3"
+    local P_CONTIGS_IN="${CRAQ_CORRECT_DIR}/output/${run_name}/runAQI_out/out_correct.fa"
+    local CRAQ_CONTIGS_IN="${TEMP_DIR}/${run_name}.out_correct.fa"
+    local outdir="${RAGTAG_SCAFFOLD_DIR}/${run_name}/f${f_val}_d${d_val}"
+    local prefix="SAMPLE_CLI.${run_name}.f${f_val}_d${d_val}"
+
+    [[ -s "${P_CONTIGS_IN}" ]] || { echo "Missing CRAQ fasta: ${P_CONTIGS_IN}"; exit 1; }
+    cp "${P_CONTIGS_IN}" "${CRAQ_CONTIGS_IN}"
 
     ragtag.py scaffold --remove-small -f "${f_val}" -d "${d_val}" -i 0.5 \
         -a 0.5 -s 0.5 --mm2-params '-x asm5' -t "${THREADS}" \
-        -o "${outdir}" "${REF_GENOME}" "${P_CONTIGS_IN}" \
-        || { echo "ragtag scaffold failed for -f ${f_val} -d ${d_val}"; exit 1; }
+        -o "${outdir}" "${REF_GENOME}" "${CRAQ_CONTIGS_IN}" \
+        || { echo "ragtag scaffold failed for ${run_name} -f ${f_val} -d ${d_val}"; exit 1; }
 
     #prefix all ragtag.py outputs with sample name and parameter combination
     for RAGTAG_OUT in "${outdir}"/ragtag.scaffold.*; do
@@ -71,10 +75,8 @@ run_ragtag_scaffold() {
 }
 
 #parameter sweep
-for f_val in 15000; do
-    for d_val in 500000; do
-        run_ragtag_scaffold "${f_val}" "${d_val}"
-    done
+for run_name in "${CRAQ_RUNS[@]}"; do
+    run_ragtag_scaffold "${run_name}" 15000 500000
 done
 
 
@@ -86,10 +88,11 @@ conda activate seqkit
 #perform for each output directory (asm5 and asm10)
 #split a single parameter combination's scaffold fasta into chromosomes-only and unplaced, then index all three
 extract_and_index() {
-    local f_val="$1"
-    local d_val="$2"
-    local outdir="${RAGTAG_SCAFFOLD_DIR}/f${f_val}_d${d_val}"
-    local prefix="SAMPLE_CLI.f${f_val}_d${d_val}"
+    local run_name="$1"
+    local f_val="$2"
+    local d_val="$3"
+    local outdir="${RAGTAG_SCAFFOLD_DIR}/${run_name}/f${f_val}_d${d_val}"
+    local prefix="SAMPLE_CLI.${run_name}.f${f_val}_d${d_val}"
     local scaffold_fasta="${outdir}/${prefix}.ragtag.scaffold.fasta"
 
     seqkit grep -n -r -p '_RagTag$' "${scaffold_fasta}" > "${outdir}/${prefix}.ragtag.scaffold.chromosomes.fasta"
@@ -102,10 +105,8 @@ extract_and_index() {
 }
 
 #run extraction/indexing for every parameter combination directory
-for f_val in 15000; do
-    for d_val in 500000; do
-        extract_and_index "${f_val}" "${d_val}"
-    done
+for run_name in "${CRAQ_RUNS[@]}"; do
+    extract_and_index "${run_name}" 15000 500000
 done
 
 #align filtered HiFi reads to each final scaffold and write indexed CRAMs
@@ -113,10 +114,11 @@ conda deactivate
 conda activate helper-tools
 
 align_reads_to_scaffold() {
-    local f_val="$1"
-    local d_val="$2"
-    local outdir="${RAGTAG_SCAFFOLD_DIR}/f${f_val}_d${d_val}"
-    local prefix="SAMPLE_CLI.f${f_val}_d${d_val}"
+    local run_name="$1"
+    local f_val="$2"
+    local d_val="$3"
+    local outdir="${RAGTAG_SCAFFOLD_DIR}/${run_name}/f${f_val}_d${d_val}"
+    local prefix="SAMPLE_CLI.${run_name}.f${f_val}_d${d_val}"
     local scaffold_fasta="${outdir}/${prefix}.ragtag.scaffold.fasta"
     local scaffold_cram="${outdir}/${prefix}.reads.cram"
 
@@ -129,8 +131,6 @@ align_reads_to_scaffold() {
     samtools index "${scaffold_cram}"
 }
 
-for f_val in 15000; do
-    for d_val in 500000; do
-        align_reads_to_scaffold "${f_val}" "${d_val}"
-    done
+for run_name in "${CRAQ_RUNS[@]}"; do
+    align_reads_to_scaffold "${run_name}" 15000 500000
 done

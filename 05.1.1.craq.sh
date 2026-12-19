@@ -1,5 +1,5 @@
-#PBS -l ncpus=26
-#PBS -l mem=40GB
+#PBS -l ncpus=52
+#PBS -l mem=80GB
 #PBS -q bix
 #PBS -l walltime=30:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
@@ -17,9 +17,11 @@ source ~/.pbsrc
 #load modules
 module load app/miniconda/mamba
 conda activate helper-tools
+module load app/parallel/parallel
 
 #resource parameters
 THREADS=26
+JOBS=2
 
 #directories and files
 WORKDIR="${TOMATO_PATH}/SAMPLE_CLI"
@@ -32,7 +34,28 @@ P_CONTIGS_IN="${HIFIASM_DIR}/dSAMPLE_CLI_primary_renamed.fa"
 TEMP_DIR="${CRAQ_CORRECT_DIR}/${PBS_JOBID}_temp"
 CRAQ="/new-home/25086138/my_environments/CRAQ/bin/craq"
 
-#run craq command
-perl "${CRAQ}" -g "${P_CONTIGS_IN}" -sms "${RAW_READS_GZ}" \
-    -x map-hifi -b T -pl T \
-    -t "${THREADS}" -D "${CRAQ_CORRECT_DIR}/output"
+run_craq() {
+    local run_name="$1" ln="$2" lf="$3" q="$4"
+    local output_dir="${CRAQ_CORRECT_DIR}/output/${run_name}"
+
+    mkdir -p "${output_dir}"
+    perl "${CRAQ}" -g "${P_CONTIGS_IN}" -sms "${RAW_READS_GZ}" \
+        -x map-hifi -b T -pl T \
+        -t "${THREADS}" -ln "${ln}" -lf "${lf}" -q "${q}" \
+        -D "${output_dir}"
+}
+
+export CRAQ RAW_READS_GZ P_CONTIGS_IN THREADS CRAQ_CORRECT_DIR
+export -f run_craq
+
+RUNS="${CRAQ_CORRECT_DIR}/craq_runs.tsv"
+printf '%s\t%s\t%s\t%s\n' \
+    default     2 0.75 20 \
+    ln_1        1 0.75 20 \
+    lf_0.65     2 0.65 20 \
+    q_30        2 0.75 30 \
+    all_changes 1 0.65 30 > "${RUNS}"
+
+parallel -j "${JOBS}" --colsep '\t' \
+    --joblog "${CRAQ_CORRECT_DIR}/craq_runs.joblog" --halt soon,fail=1 \
+    run_craq {1} {2} {3} {4} < "${RUNS}"
