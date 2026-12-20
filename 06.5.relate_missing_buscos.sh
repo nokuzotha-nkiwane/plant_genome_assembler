@@ -43,29 +43,36 @@ run_analysis() {
     local UNPLACED_SCAFFOLDS_FASTA="${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.unplaced.fasta"
     local SCAFFOLD_FASTA="${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.chromosomes.fasta"
     local FULL_SCAFFOLD_FASTA="${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.fasta"
-    local RUN_BUSCO_DIR="${BUSCO_DIR}/${RUN_NAME}"
     local CHROMOSOME_BUSCO_DIR="${PREFIX}.ragtag.scaffold.chromosomes_busco/run_solanales_odb10"
     local UNPLACED_BUSCO_DIR="${PREFIX}.ragtag.scaffold.unplaced_busco/run_solanales_odb10"
-    local BUSCO_MISSING_CHRSM_SCAFFOLDS="${RUN_BUSCO_DIR}/${CHROMOSOME_BUSCO_DIR}/missing_busco_list.tsv"
-    local BUSCO_FULL_UNPLACED_SCAFFOLDS="${RUN_BUSCO_DIR}/${UNPLACED_BUSCO_DIR}/full_table.tsv"
+    local BUSCO_MISSING_CHRSM_SCAFFOLDS=""
+    local BUSCO_FULL_UNPLACED_SCAFFOLDS=""
+    local BUSCO_ROOT
+    local BUSCO_LAYOUT
+    local CANDIDATE_BUSCO_DIR
+    local CANDIDATE_MISSING_TABLE
+    local CANDIDATE_FULL_TABLE
+    local BUSCO_ROOTS=("${BUSCO_DIR}")
 
-    if [[ ! -s "${BUSCO_MISSING_CHRSM_SCAFFOLDS}" || ! -s "${BUSCO_FULL_UNPLACED_SCAFFOLDS}" ]]; then
-        local BUSCO_MODE
-        for BUSCO_MODE in correct scaffold; do
-            local MODE_BUSCO_DIR="${BUSCO_DIR}/${BUSCO_MODE}/${RUN_NAME}"
-            local MODE_MISSING_TABLE="${MODE_BUSCO_DIR}/${CHROMOSOME_BUSCO_DIR}/missing_busco_list.tsv"
-            local MODE_FULL_TABLE="${MODE_BUSCO_DIR}/${UNPLACED_BUSCO_DIR}/full_table.tsv"
-            if [[ -s "${MODE_MISSING_TABLE}" && -s "${MODE_FULL_TABLE}" ]]; then
-                RUN_BUSCO_DIR="${MODE_BUSCO_DIR}"
-                BUSCO_MISSING_CHRSM_SCAFFOLDS="${MODE_MISSING_TABLE}"
-                BUSCO_FULL_UNPLACED_SCAFFOLDS="${MODE_FULL_TABLE}"
-                break
+    for BUSCO_ROOT in "${BUSCO_ROOTS[@]}"; do
+        for BUSCO_LAYOUT in per-run flat; do
+            if [[ "${BUSCO_LAYOUT}" == per-run ]]; then
+                CANDIDATE_BUSCO_DIR="${BUSCO_ROOT}/${RUN_NAME}"
+            else
+                CANDIDATE_BUSCO_DIR="${BUSCO_ROOT}"
+            fi
+            CANDIDATE_MISSING_TABLE="${CANDIDATE_BUSCO_DIR}/${CHROMOSOME_BUSCO_DIR}/missing_busco_list.tsv"
+            CANDIDATE_FULL_TABLE="${CANDIDATE_BUSCO_DIR}/${UNPLACED_BUSCO_DIR}/full_table.tsv"
+            if [[ -s "${CANDIDATE_MISSING_TABLE}" && -s "${CANDIDATE_FULL_TABLE}" ]]; then
+                BUSCO_MISSING_CHRSM_SCAFFOLDS="${CANDIDATE_MISSING_TABLE}"
+                BUSCO_FULL_UNPLACED_SCAFFOLDS="${CANDIDATE_FULL_TABLE}"
+                break 2
             fi
         done
-    fi
+    done
 
-    if [[ ! -s "${BUSCO_MISSING_CHRSM_SCAFFOLDS}" || ! -s "${BUSCO_FULL_UNPLACED_SCAFFOLDS}" ]]; then
-        echo "BUSCO tables for ${RUN_NAME} not found under ${BUSCO_DIR}, ${BUSCO_DIR}/correct, or ${BUSCO_DIR}/scaffold"
+    if [[ -z "${BUSCO_MISSING_CHRSM_SCAFFOLDS}" || -z "${BUSCO_FULL_UNPLACED_SCAFFOLDS}" ]]; then
+        echo "BUSCO tables for ${RUN_NAME} not found in per-run or flat output under ${BUSCO_DIR}"
         return 1
     fi
     local RUN_OUTPUT_DIR="${OUTPUT_DIR}/${RUN_NAME}"
