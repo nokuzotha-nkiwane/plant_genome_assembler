@@ -44,8 +44,30 @@ run_analysis() {
     local SCAFFOLD_FASTA="${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.chromosomes.fasta"
     local FULL_SCAFFOLD_FASTA="${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.fasta"
     local RUN_BUSCO_DIR="${BUSCO_DIR}/${RUN_NAME}"
-    local BUSCO_MISSING_CHRSM_SCAFFOLDS="${RUN_BUSCO_DIR}/${PREFIX}.ragtag.scaffold.chromosomes_busco/run_solanales_odb10/missing_busco_list.tsv"
-    local BUSCO_FULL_UNPLACED_SCAFFOLDS="${RUN_BUSCO_DIR}/${PREFIX}.ragtag.scaffold.unplaced_busco/run_solanales_odb10/full_table.tsv"
+    local CHROMOSOME_BUSCO_DIR="${PREFIX}.ragtag.scaffold.chromosomes_busco/run_solanales_odb10"
+    local UNPLACED_BUSCO_DIR="${PREFIX}.ragtag.scaffold.unplaced_busco/run_solanales_odb10"
+    local BUSCO_MISSING_CHRSM_SCAFFOLDS="${RUN_BUSCO_DIR}/${CHROMOSOME_BUSCO_DIR}/missing_busco_list.tsv"
+    local BUSCO_FULL_UNPLACED_SCAFFOLDS="${RUN_BUSCO_DIR}/${UNPLACED_BUSCO_DIR}/full_table.tsv"
+
+    if [[ ! -s "${BUSCO_MISSING_CHRSM_SCAFFOLDS}" || ! -s "${BUSCO_FULL_UNPLACED_SCAFFOLDS}" ]]; then
+        local BUSCO_MODE
+        for BUSCO_MODE in correct scaffold; do
+            local MODE_BUSCO_DIR="${BUSCO_DIR}/${BUSCO_MODE}/${RUN_NAME}"
+            local MODE_MISSING_TABLE="${MODE_BUSCO_DIR}/${CHROMOSOME_BUSCO_DIR}/missing_busco_list.tsv"
+            local MODE_FULL_TABLE="${MODE_BUSCO_DIR}/${UNPLACED_BUSCO_DIR}/full_table.tsv"
+            if [[ -s "${MODE_MISSING_TABLE}" && -s "${MODE_FULL_TABLE}" ]]; then
+                RUN_BUSCO_DIR="${MODE_BUSCO_DIR}"
+                BUSCO_MISSING_CHRSM_SCAFFOLDS="${MODE_MISSING_TABLE}"
+                BUSCO_FULL_UNPLACED_SCAFFOLDS="${MODE_FULL_TABLE}"
+                break
+            fi
+        done
+    fi
+
+    if [[ ! -s "${BUSCO_MISSING_CHRSM_SCAFFOLDS}" || ! -s "${BUSCO_FULL_UNPLACED_SCAFFOLDS}" ]]; then
+        echo "BUSCO tables for ${RUN_NAME} not found under ${BUSCO_DIR}, ${BUSCO_DIR}/correct, or ${BUSCO_DIR}/scaffold"
+        return 1
+    fi
     local RUN_OUTPUT_DIR="${OUTPUT_DIR}/${RUN_NAME}"
     local CMPLTE_FROM_UNPLACED_LIST="${RUN_OUTPUT_DIR}/complete_from_full_unplaced.list"
     local CONSOLIDATED_MISSINGS_LIST="${RUN_OUTPUT_DIR}/consoldated_missings.contigs.list"
