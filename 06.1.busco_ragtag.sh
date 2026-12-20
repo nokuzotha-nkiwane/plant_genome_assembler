@@ -74,7 +74,9 @@ run_busco() {
 FAILED=0
 for RUN_NAME in "${CRAQ_RUNS[@]}"; do
     RAGTAG_OUTPUT_DIR="${RAGTAG_SCAFFOLD_DIR}/${RUN_NAME}/f15000_d500000"
+    RUN_BUSCO_DIR="${BUSCO_DIR}/${RUN_NAME}"
     PREFIX="SAMPLE_CLI.${RUN_NAME}.f15000_d500000"
+    mkdir -p "${RUN_BUSCO_DIR}"
     FASTAS_IN=(
         "${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.fasta"
         "${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.chromosomes.fasta"
@@ -87,8 +89,8 @@ for RUN_NAME in "${CRAQ_RUNS[@]}"; do
         echo "Running BUSCO for ${FASTA}"
         BUSCO_LOG_NAME=$(basename "${FASTA}" .fasta)
         run_busco "${FASTA}" \
-            1> "${BUSCO_DIR}/${BUSCO_LOG_NAME}.stdout.log" \
-            2> "${BUSCO_DIR}/${BUSCO_LOG_NAME}.stderr.log" &
+            1> "${RUN_BUSCO_DIR}/${BUSCO_LOG_NAME}.stdout.log" \
+            2> "${RUN_BUSCO_DIR}/${BUSCO_LOG_NAME}.stderr.log" &
         PIDS+=("$!")
         FASTA_NAMES+=("${FASTA}")
     done

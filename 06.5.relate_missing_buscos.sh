@@ -1,7 +1,7 @@
 #!/bin/bash
-#PBS -l select=1:host=n12:ncpus=36:mem=60GB
+#PBS -l select=1:ncpus=72:mem=256GB
 #PBS -q bix
-#PBS -l walltime=4:00:00
+#PBS -l walltime=12:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
 #PBS -o OUTPUT_FILE_PBS
 #PBS -e ERROR_FILE_PBS
@@ -20,7 +20,7 @@ module load app/miniconda/mamba
 conda activate seqkit
 
 #resources
-THREADS=5
+THREADS=36
 JOBS=2
 
 #read length threshold used for the ragtag/busco inputs
@@ -43,8 +43,9 @@ run_analysis() {
     local UNPLACED_SCAFFOLDS_FASTA="${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.unplaced.fasta"
     local SCAFFOLD_FASTA="${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.chromosomes.fasta"
     local FULL_SCAFFOLD_FASTA="${RAGTAG_OUTPUT_DIR}/${PREFIX}.ragtag.scaffold.fasta"
-    local BUSCO_MISSING_CHRSM_SCAFFOLDS="${BUSCO_DIR}/${PREFIX}.ragtag.scaffold.chromosomes_busco/run_solanales_odb10/missing_busco_list.tsv"
-    local BUSCO_FULL_UNPLACED_SCAFFOLDS="${BUSCO_DIR}/${PREFIX}.ragtag.scaffold.unplaced_busco/run_solanales_odb10/full_table.tsv"
+    local RUN_BUSCO_DIR="${BUSCO_DIR}/${RUN_NAME}"
+    local BUSCO_MISSING_CHRSM_SCAFFOLDS="${RUN_BUSCO_DIR}/${PREFIX}.ragtag.scaffold.chromosomes_busco/run_solanales_odb10/missing_busco_list.tsv"
+    local BUSCO_FULL_UNPLACED_SCAFFOLDS="${RUN_BUSCO_DIR}/${PREFIX}.ragtag.scaffold.unplaced_busco/run_solanales_odb10/full_table.tsv"
     local RUN_OUTPUT_DIR="${OUTPUT_DIR}/${RUN_NAME}"
     local CMPLTE_FROM_UNPLACED_LIST="${RUN_OUTPUT_DIR}/complete_from_full_unplaced.list"
     local CONSOLIDATED_MISSINGS_LIST="${RUN_OUTPUT_DIR}/consoldated_missings.contigs.list"
