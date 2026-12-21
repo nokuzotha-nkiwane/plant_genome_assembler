@@ -29,7 +29,7 @@ REF_GENOME="new-home/25086138/masters/tomato/03/results/07.1.agp_correct/ragtag_
 ALL_RESULTS_DIR="${WORKDIR}/results"
 RAGTAG_SCAFFOLD_DIR="__RESULTS_DIR__"
 HIFIASM_DIR="${ALL_RESULTS_DIR}/05.1.1.craq"
-P_CONTIGS_IN="${HIFIASM_DIR}/output/runAQI_out/out_correct.fa"
+P_CONTIGS_IN="${HIFIASM_DIR}/output/default/runAQI_out/out_correct.fa"
 FILTERED_READS="${WORKDIR}/raw_reads/filtered_reads/dSAMPLE_CLI_filtered_minlen7000.fastq.gz"
 TEMP_DIR="${RAGTAG_SCAFFOLD_DIR}/${PBS_JOBID}_temp"
 
