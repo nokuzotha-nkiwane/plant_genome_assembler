@@ -1,6 +1,6 @@
 #!/bin/bash
-#PBS -l ncpus=36
-#PBS -l mem=60GB
+#PBS -l ncpus=80
+#PBS -l mem=120GB
 #PBS -q bix
 #PBS -l walltime=4:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
