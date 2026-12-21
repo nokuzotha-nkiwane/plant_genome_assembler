@@ -36,6 +36,7 @@ AGP="${ALL_RESULTS_DIR}/06.5.relate_missing_buscos/ragtag.scaffold_corrected.agp
 AGP2FASTA_DIR="${RAGTAG_SCAFFOLD_DIR}/agp2fasta"
 RENAMED_AGP="${AGP2FASTA_DIR}/corrected.agp"
 OUTPUT_FASTA="${AGP2FASTA_DIR}/corrected.fasta"
+SKIP_TXT="${AGP2FASTA_DIR}/scaffold_skip.txt"
 RAGTAG_OUTPUT_DIR="${RAGTAG_SCAFFOLD_DIR}/ragtag_output"
 RAW_READS="${WORKDIR}/raw_reads/filtered_reads/dSAMPLE_CLI_filtered_minlen7000.fastq.gz"
 FULL_SCAFFOLD_FASTA="${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.fasta"
@@ -54,21 +55,35 @@ ragtag.py agpcheck "${AGP}" > "${AGP2FASTA_DIR}/agpcheck.txt"
 #convert the single renamed AGP to fasta
 ragtag.py agp2fa "${AGP}" "${INPUT_FASTA}" > "${OUTPUT_FASTA}"
 
+#leave AGP objects without _RagTag in column 1 unplaced during scaffolding
+awk -F '\t' '!/^#/ && NF > 0 && $1 !~ /_RagTag/ {print $1}' "${AGP}" | sort -u > "${SKIP_TXT}"
+
 #run ragtag scaffold for new fasta
-ragtag.py scaffold --remove-small -f 15000 -d 500000 -i 0.4 -a 0.4 -s 0.4 --mm2-params '-x asm5' -t "${THREADS}" -C \
+ragtag.py scaffold -j "${SKIP_TXT}" --remove-small -f 15000 -d 500000 -i 0.4 -a 0.4 -s 0.4 --mm2-params '-x asm5' -t "${THREADS}" -C \
     -o "${RAGTAG_OUTPUT_DIR}" "${REF_GENOME}" "${OUTPUT_FASTA}" || { echo "ragtag scaffold failed for sample dSAMPLE_CLI"; exit 1; }
 
-#make a copy of the output fasta and agp to make it easier to differentiate the two samples when used together
+#rename the output fasta and agp to make it easier to differentiate the two samples when used together
 mv "${RAGTAG_OUTPUT_DIR}/ragtag.scaffold.fasta" "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.fasta"
 mv "${RAGTAG_OUTPUT_DIR}/ragtag.scaffold.agp" "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.agp"
 mv "${RAGTAG_OUTPUT_DIR}/ragtag.scaffold.asm.paf" "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.asm.paf"
+
+#rename scaffold IDs while preserving FASTA descriptions and AGP component IDs
+sed -E 's/^>Chr0_RagTag([[:space:]]|$)/>Chromosome_0\1/; s/^>([0-9]+)_RagTag([[:space:]]|$)/>Chromosome_\1\2/' \
+    "${FULL_SCAFFOLD_FASTA}" > "${FULL_SCAFFOLD_FASTA}.tmp"
+mv "${FULL_SCAFFOLD_FASTA}.tmp" "${FULL_SCAFFOLD_FASTA}"
+awk 'BEGIN {FS=OFS="\t"} !/^#/ && $1 == "Chr0_RagTag" {$1="Chromosome_0"} !/^#/ && $1 ~ /^[0-9]+_RagTag$/ {sub(/_RagTag$/, "", $1); $1="Chromosome_" $1} {print}' \
+    "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.agp" > "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.agp.tmp"
+mv "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.agp.tmp" "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.agp"
+awk 'BEGIN {FS=OFS="\t"} function rename_id(name) {if (name == "Chr0_RagTag") return "Chromosome_0"; if (name ~ /^[0-9]+_RagTag$/) {sub(/_RagTag$/, "", name); return "Chromosome_" name} return name} {$1=rename_id($1); $6=rename_id($6); print}' \
+    "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.asm.paf" > "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.asm.paf.tmp"
+mv "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.asm.paf.tmp" "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.asm.paf"
 
 #deactivate env and activate minimap 2
 conda deactivate
 conda activate seqkit
 
-seqkit grep -v -n -r -p 'Chr0_RagTag$' "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.fasta" > "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.chromosomes.fasta"
-seqkit grep -n -r -p 'Chr0_RagTag$' "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.fasta" > "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.unplaced.fasta"
+seqkit grep -v -n -r -p 'Chromosome_0$' "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.fasta" > "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.chromosomes.fasta"
+seqkit grep -n -r -p 'Chromosome_0$' "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.fasta" > "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.unplaced.fasta"
 
 seqkit fx2tab --length --name --header-line "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.chromosomes.fasta" \
     > "${RAGTAG_OUTPUT_DIR}/dSAMPLE_CLI.ragtag.scaffold.chromosomes.lengths"
