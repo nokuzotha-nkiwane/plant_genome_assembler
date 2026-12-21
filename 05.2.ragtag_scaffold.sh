@@ -1,8 +1,8 @@
 #!/bin/bash
-#PBS -l ncpus=36
-#PBS -l mem=60GB
+#PBS -l ncpus=80
+#PBS -l mem=256GB
 #PBS -q bix
-#PBS -l walltime=24:00:00
+#PBS -l walltime=12:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
 #PBS -o OUTPUT_FILE_PBS
 #PBS -e ERROR_FILE_PBS
@@ -20,7 +20,7 @@ module load app/miniconda/mamba
 conda activate ragtag
 
 #resource parameters
-THREADS=4
+THREADS=80
 
 #directories and files
 WORKDIR="${TOMATO_PATH}/SAMPLE_CLI"
@@ -44,11 +44,11 @@ cp "${P_CONTIGS_IN}" \
     "${REF_GENOME}" "${TEMP_DIR}/"
 
 #unzip reference fasta
-gzip -d "${TEMP_DIR}/$(basename "${REF_GENOME}")"
+# gzip -d "${TEMP_DIR}/$(basename "${REF_GENOME}")"
 
 #reassign variables to the temp directory versions
 P_CONTIGS_IN="${TEMP_DIR}/$(basename "${P_CONTIGS_IN}")"
-REF_GENOME="${TEMP_DIR}/$(basename "${REF_GENOME}" .gz)"
+REF_GENOME="${TEMP_DIR}/$(basename "${REF_GENOME}")"
 
 #scaffold assemblies asm5
 #run ragtag scaffold for a given (-f, -d) combination, into its own subdirectory
