@@ -28,7 +28,7 @@ PREFIX="SAMPLE_CLI.minlen${MINLEN}.f15000_d500000"
 
 # directories and files
 WORKDIR="${TOMATO_PATH}/SAMPLE_CLI"
-REF_GENOME="${TOMATO_PATH}/data/reference_data/SL5.0.fasta.gz"
+REF_GENOME="/new-home/25086138/masters/tomato/03/results/07.1.agp_correct/ragtag_output/d03.ragtag.scaffold.chromosomes.fasta"
 ALL_RESULTS_DIR="${WORKDIR}/results"
 UNPLACED_SCAFFOLDS_FASTA="${ALL_RESULTS_DIR}/05.2.ragtag_scaffold/f15000_d500000/SAMPLE_CLI.f15000_d500000.ragtag.scaffold.unplaced.fasta"
 SCAFFOLD_FASTA="${ALL_RESULTS_DIR}/05.2.ragtag_scaffold/f15000_d500000/SAMPLE_CLI.f15000_d500000.ragtag.scaffold.chromosomes.fasta"
