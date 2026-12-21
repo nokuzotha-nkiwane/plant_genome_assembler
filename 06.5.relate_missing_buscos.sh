@@ -100,12 +100,12 @@ minimap2 -ax asm5 -t "${THREADS}" "${REF_GENOME}" "${unique_CONSOLIDATED_MISSING
 samtools index "${SORTED_BAM}"
 
 
-#align raw reads to the full RagTag scaffold output for visualisation
-minimap2 -ax map-hifi -t "${THREADS}" --secondary=no -N 1 -p 0.8 --eqx "${FULL_SCAFFOLD_FASTA}" "${RAW_READS}" | \
-    samtools view -b -q 30 -F 2308 -@ "${THREADS}" - | \
-    samtools sort -@ "${THREADS}" -o "${FULL_SCAFFOLD_READS_BAM}" - \
-    || { echo "minimap2/samtools full scaffold read alignment failed"; exit 1; }
-samtools index "${FULL_SCAFFOLD_READS_BAM}"
+# #align raw reads to the full RagTag scaffold output for visualisation
+# minimap2 -ax map-hifi -t "${THREADS}" --secondary=no -N 1 -p 0.8 --eqx "${FULL_SCAFFOLD_FASTA}" "${RAW_READS}" | \
+#     samtools view -b -q 30 -F 2308 -@ "${THREADS}" - | \
+#     samtools sort -@ "${THREADS}" -o "${FULL_SCAFFOLD_READS_BAM}" - \
+#     || { echo "minimap2/samtools full scaffold read alignment failed"; exit 1; }
+# samtools index "${FULL_SCAFFOLD_READS_BAM}"
 
 #copy PAF outputs and symlink the FASTA inputs into DGENIES_INPUT
 cp "${PAF_OUT}" "${SCAFFOLD_PAF_OUT}" "${DGENIES_INPUT}/"
@@ -113,5 +113,5 @@ ln -s "${unique_CONSOLIDATED_MISSINGS_FASTA}" "${DGENIES_INPUT}/"
 ln -s "${REF_GENOME}" "${DGENIES_INPUT}/"
 ln -s "${SCAFFOLD_FASTA}" "${DGENIES_INPUT}/"
 ln -s "${FULL_SCAFFOLD_FASTA}" "${DGENIES_INPUT}/"
-ln -s "${FULL_SCAFFOLD_READS_BAM}" "${DGENIES_INPUT}/"
-ln -s "${FULL_SCAFFOLD_READS_BAM}.bai" "${DGENIES_INPUT}/"
+# ln -s "${FULL_SCAFFOLD_READS_BAM}" "${DGENIES_INPUT}/"
+# ln -s "${FULL_SCAFFOLD_READS_BAM}.bai" "${DGENIES_INPUT}/"
