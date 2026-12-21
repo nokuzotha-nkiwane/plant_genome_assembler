@@ -1,6 +1,6 @@
 #!/bin/bash
-#PBS -l ncpus=36
-#PBS -l mem=60GB
+#PBS -l ncpus=108
+#PBS -l mem=300GB
 #PBS -q bix
 #PBS -l walltime=4:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
@@ -18,6 +18,7 @@ source ~/.pbsrc
 #load modules
 module load app/miniconda/mamba
 conda activate seqkit
+module load app/parallel/parallel
 
 #resources
 THREADS=36
@@ -86,17 +87,34 @@ seqkit grep -f "${unique_CONSOLIDATED_MISSINGS_LIST}" "${UNPLACED_SCAFFOLDS_FAST
 conda deactivate
 conda activate helper-tools
 
-#run minimap2 on the new fasta unique_CONSOLIDATED_MISSINGS_FASTA and the reference REF_GENOME to produce sam and paf
-minimap2 -cx asm5 --cs -t "${THREADS}" "${REF_GENOME}" "${unique_CONSOLIDATED_MISSINGS_FASTA}" > "${PAF_OUT}" \
-    || { echo "minimap2 PAF generation failed"; exit 1; }
+#run the three independent alignments concurrently; the PBS allocation provides 36 CPUs per job
+minimap2 -cx asm5 --cs -t "${THREADS}" "${REF_GENOME}" "${unique_CONSOLIDATED_MISSINGS_FASTA}" > "${PAF_OUT}" &
+PAF_PID=$!
 
-#align the extracted unplaced scaffolds to the complete RagTag scaffold output
-minimap2 -cx asm5 --cs -t "${THREADS}" "${SCAFFOLD_FASTA}" "${unique_CONSOLIDATED_MISSINGS_FASTA}" > "${SCAFFOLD_PAF_OUT}" \
-    || { echo "minimap2 scaffold PAF generation failed"; exit 1; }
+minimap2 -cx asm5 --cs -t "${THREADS}" "${SCAFFOLD_FASTA}" "${unique_CONSOLIDATED_MISSINGS_FASTA}" > "${SCAFFOLD_PAF_OUT}" &
+SCAFFOLD_PAF_PID=$!
 
-#make a bam file file (should be sorted) to visualise in IGV after alignment
-minimap2 -ax asm5 -t "${THREADS}" "${REF_GENOME}" "${unique_CONSOLIDATED_MISSINGS_FASTA}" | samtools sort -@ "${THREADS}" -o "${SORTED_BAM}" - \
-    || { echo "minimap2/samtools sort failed"; exit 1; }
+#samtools sort uses two worker threads plus its main thread alongside 33 minimap2 threads
+minimap2 -ax asm5 -t 33 "${REF_GENOME}" "${unique_CONSOLIDATED_MISSINGS_FASTA}" | samtools sort -@ 2 -o "${SORTED_BAM}" - &
+BAM_PID=$!
+
+ALIGNMENT_STATUS=0
+if ! wait "${PAF_PID}"; then
+    echo "minimap2 PAF generation failed"
+    ALIGNMENT_STATUS=1
+fi
+if ! wait "${SCAFFOLD_PAF_PID}"; then
+    echo "minimap2 scaffold PAF generation failed"
+    ALIGNMENT_STATUS=1
+fi
+if ! wait "${BAM_PID}"; then
+    echo "minimap2/samtools sort failed"
+    ALIGNMENT_STATUS=1
+fi
+if (( ALIGNMENT_STATUS != 0 )); then
+    exit 1
+fi
+
 samtools index "${SORTED_BAM}"
 
 
