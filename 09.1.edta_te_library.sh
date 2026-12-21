@@ -19,7 +19,7 @@ source ~/.pbsrc
 module load app/EDTA2/2.2.2
 
 #resource parameters
-THREADS=64
+THREADS=120
 
 #directories and files
 WORKDIR="${TOMATO_PATH}/SAMPLE_CLI"
