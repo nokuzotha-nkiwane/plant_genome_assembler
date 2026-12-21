@@ -25,7 +25,7 @@ THREADS=4
 #directories and files
 WORKDIR="${TOMATO_PATH}/SAMPLE_CLI"
 REF_DIR="${TOMATO_PATH}/data/reference_data"
-REF_GENOME="${REF_DIR}/SL5.0.unplaced_removed.fasta.gz"
+REF_GENOME="new-home/25086138/masters/tomato/03/results/07.1.agp_correct/ragtag_output/d03.ragtag.scaffold.chromosomes.fasta"
 ALL_RESULTS_DIR="${WORKDIR}/results"
 RAGTAG_SCAFFOLD_DIR="__RESULTS_DIR__"
 HIFIASM_DIR="${ALL_RESULTS_DIR}/05.1.1.craq"
