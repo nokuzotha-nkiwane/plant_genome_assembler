@@ -1,8 +1,8 @@
 #!/bin/bash
 #PBS -l ncpus=80
-#PBS -l mem=120GB
+#PBS -l mem=256GB
 #PBS -q bix
-#PBS -l walltime=4:00:00
+#PBS -l walltime=8:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
 #PBS -o OUTPUT_FILE_PBS
 #PBS -e ERROR_FILE_PBS
@@ -20,7 +20,7 @@ module load app/miniconda/mamba
 conda activate ragtag
 
 #resource allocation
-THREADS=34
+THREADS=78
 
 #read length threshold used for the ragtag/busco inputs
 MINLEN=8000
@@ -51,19 +51,8 @@ mkdir -p "${DGENIES_INPUT}" "${AGP2FASTA_DIR}"
 #check format of agp
 ragtag.py agpcheck "${AGP}" > "${AGP2FASTA_DIR}/agpcheck.txt"
 
-#rename only RagTag component AGP objects to their source sequence names
-awk '
-BEGIN { FS=OFS="\t" }
-/^#/ { print; next }
-$1 ~ /_RagTag/ {
-    if ($5 == "W") { $1 = $6; $2 = 1; $3 = $8 - $7 + 1; $4 = 1; print }
-    next
-}
-{ print }
-' "${AGP}" > "${RENAMED_AGP}"
-
 #convert the single renamed AGP to fasta
-ragtag.py agp2fa "${RENAMED_AGP}" "${INPUT_FASTA}" > "${OUTPUT_FASTA}"
+ragtag.py agp2fa "${AGP}" "${INPUT_FASTA}" > "${OUTPUT_FASTA}"
 
 #run ragtag scaffold for new fasta
 ragtag.py scaffold --remove-small -f 15000 -d 500000 -i 0.4 -a 0.4 -s 0.4 --mm2-params '-x asm5' -t "${THREADS}" -C \
