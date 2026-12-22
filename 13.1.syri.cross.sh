@@ -22,7 +22,7 @@ module load app/apptainer/1.2.5
 WORKDIR="${TOMATO_PATH}"
 PLOTSV_OUT_DIR="__RESULTS_DIR__"
 CUSTOM_CONFIG="/new-home/25086138/my_environments/nf-plotsv/custom.config"
-PARAMS_YAML="/new-home/25086138/my_environments/nf-plotsv/parameters.yml"
+PARAMS_YAML="/new-home/25086138/my_environments/nf-plotsv/sl5_parameters.yml"
 PLOTSV="/new-home/25086138/my_environments/nf-plotsv"
 SAMPLE_CSV="${PLOTSV_OUT_DIR}/sample_assembly_sheet.csv"
 REF_FASTA_INPUT="${WORKDIR}/data/reference_data/SL5.0.fasta"
