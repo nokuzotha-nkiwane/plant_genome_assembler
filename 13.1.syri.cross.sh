@@ -30,14 +30,10 @@ REF_TAG="reference"
 SAMPLE_D03_TAG="sample_d03"
 SAMPLE_D05_TAG="sample_d05"
 RENAMED_FASTAS_AND_ID_MAPS="${PLOTSV_OUT_DIR}/renamed_fastas_and_id_maps"
-SAMPLE_D03_INPUT="${WORKDIR}/03/results/07.1.agp_correct/ragtag_output/d03.ragtag.scaffold.fasta"
-SAMPLE_D05_INPUT="${WORKDIR}/05/results/07.1.agp_correct/ragtag_output/d05.ragtag.scaffold.fasta"
-SAMPLE_D03_PATH="${RENAMED_FASTAS_AND_ID_MAPS}/d03.ragtag.scaffold.chromosomes.renamed.fasta"
-SAMPLE_D05_PATH="${RENAMED_FASTAS_AND_ID_MAPS}/d05.ragtag.scaffold.chromosomes.renamed.fasta"
+SAMPLE_D03_PATH="${WORKDIR}/03/results/07.1.agp_correct/ragtag_output/d03.ragtag.scaffold.fasta"
+SAMPLE_D05_PATH="${WORKDIR}/05/results/07.1.agp_correct/ragtag_output/d05.ragtag.scaffold.fasta"
 REF_PATH="${RENAMED_FASTAS_AND_ID_MAPS}/SL5.0.renamed.fasta"
 REF_ID_MAP="${RENAMED_FASTAS_AND_ID_MAPS}/reference.id_map.tsv"
-SAMPLE_D03_ID_MAP="${RENAMED_FASTAS_AND_ID_MAPS}/d03.id_map.tsv"
-SAMPLE_D05_ID_MAP="${RENAMED_FASTAS_AND_ID_MAPS}/d05.id_map.tsv"
 LOGFILE="${PLOTSV_OUT_DIR}/plotsv.log"
 
 #move into output directory
@@ -113,8 +109,6 @@ rename_fasta_ids () {
 
 #rename headers in assemblies
 rename_fasta_ids "${REF_FASTA_INPUT}" "${REF_PATH}" "${REF_ID_MAP}"
-rename_fasta_ids "${SAMPLE_D03_INPUT}" "${SAMPLE_D03_PATH}" "${SAMPLE_D03_ID_MAP}"
-rename_fasta_ids "${SAMPLE_D05_INPUT}" "${SAMPLE_D05_PATH}" "${SAMPLE_D05_ID_MAP}"
 
 #fail early if any renamed header is still invalid (grep -c exits 1 on zero matches, so guard it)
 for fasta in "${REF_PATH}" "${SAMPLE_D03_PATH}" "${SAMPLE_D05_PATH}"; do
