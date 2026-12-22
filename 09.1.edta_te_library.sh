@@ -1,5 +1,5 @@
 #!/bin/bash
-#PBS -l select=1:host=n12:ncpus=120:mem=400GB
+#PBS -l select=1:host=n09:ncpus=78:mem=400GB
 #PBS -q bix
 #PBS -l walltime=72:00:00
 #PBS -N SAMPLE_CLI_STEP_PBS
@@ -18,7 +18,7 @@ source ~/.pbsrc
 module load app/EDTA2/2.2.2
 
 #resource parameters
-THREADS=120
+THREADS=78
 
 #directories and files
 WORKDIR="${TOMATO_PATH}/SAMPLE_CLI"
