@@ -23,6 +23,7 @@ conda activate ragtag
 THREADS=80
 
 #directories and files
+SCRIPTS_DIR="/new-home/25086138/masters/tomato/scripts/plant_genome_assembler"
 WORKDIR="${TOMATO_PATH}/SAMPLE_CLI"
 REF_DIR="${TOMATO_PATH}/data/reference_data"
 REF_GENOME="/new-home/25086138/masters/tomato/03/results/07.1.agp_correct/ragtag_output/d03.ragtag.scaffold.chromosomes.fasta"
@@ -136,6 +137,7 @@ done
 # done
 
 #submit downstream RagTag scaffold analyses after correction completes
+cd "${SCRIPTS_DIR}"
 bash submit.sh 06.1.busco_ragtag.sh SAMPLE_CLI
 bash submit.sh 06.2.quast_ragtag.sh SAMPLE_CLI
 bash submit.sh 06.3.merqury_ragtag.sh SAMPLE_CLI
